@@ -39,7 +39,7 @@ jobs:
     steps:
 
       - name: Checkout the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Shellcheck
         run: shellcheck install_dependencies.sh
@@ -67,7 +67,7 @@ jobs:
           echo "DL_CPP_INT_TAG=${{ env.REGISTRY }}/${{ github.repository }}:${{ env.INT_TAG }}" >> $GITHUB_ENV
 
       - name: Checkout the repo 
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
 
@@ -160,7 +160,7 @@ jobs:
     steps:
 
       - name: Checkout the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
 
@@ -201,7 +201,7 @@ jobs:
         # is also where the pinned versions live), the runner image, or CACHE_VERSION change.
         # Deliberately no restore-keys: a partial match would hand the build stale BDE archives.
         id: cache_deps
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/dripline-deps
           key: dripline-deps-${{ env.CACHE_VERSION }}-${{ matrix.os }}-${{ env.IMAGE_VERSION }}-${{ hashFiles('install_dependencies.sh') }}
@@ -282,7 +282,7 @@ jobs:
     steps:
 
       - name: Checkout the repo 
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
 
