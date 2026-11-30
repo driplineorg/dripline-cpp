@@ -1,16 +1,24 @@
 services:
   test:
-    image: ghcr.io/driplineorg/dripline-cpp:${IMG_TAG:-latest-testing}
+    image: ${DL_IMG_REPO:-ghcr.io/driplineorg/dripline-cpp}:${IMG_TAG:-latest-int-test}
+    # Deliberately service_started, not service_healthy: this suite restarts the broker and
+    # the test's whole job is to watch the service reconnect on its own.  Waiting for
+    # simple-service to report healthy would have compose do that waiting for us, and the
+    # test would pass without ever observing a reconnection.
     depends_on:
       - rabbit-broker
       - simple-service
-    command: >
-      bash -c "sleep 5 &&
-              echo 'Running broker-restart test' &&
-              /root/broker-restart-test.sh"
+    command: ["/root/run-tests-in-container.sh"]
     volumes:
       - ./broker-restart-test.sh:/root/broker-restart-test.sh
+      - ./test_helper.bash:/root/test_helper.bash
+      - ./run-tests-in-container.sh:/root/run-tests-in-container.sh
+      - ./wait-for-broker-api.sh:/root/wait-for-broker-api.sh
       - ./dripline_mesh.yaml:/root/.dripline_mesh.yaml
+      - ${RESULTS_HOST_DIR:-./results/broker-restart}:/root/results
     environment:
       - DRIPLINE_USER=dripline
-      - DRIPLINE_PASSWORD=dripline 
+      - DRIPLINE_PASSWORD=dripline
+      - DL_BROKER_HOST=rabbit-broker
+      - DL_TEST_SUITE=/root/broker-restart-test.sh
+      - DL_RUN_NEWMAN=false
