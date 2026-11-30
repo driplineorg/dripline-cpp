@@ -67,7 +67,7 @@ namespace dripline
     reply_ptr_t oscillator_ep_amplitude::do_set_request( const request_ptr_t a_request )
     {
         static_cast< oscillator_service_endpoints* >( f_service )->oscillator().set_amplitude( a_request->payload()["values"][0]().as_double() );
-        return a_request->reply( dl_success(), "Frequency set" );
+        return a_request->reply( dl_success(), "Amplitude set" );
     }
 
     oscillator_ep_in_phase::oscillator_ep_in_phase( const std::string& a_name ) :
