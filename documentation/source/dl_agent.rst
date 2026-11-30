@@ -33,14 +33,16 @@ Options
   -V,--version                  Print the version message and exit
   -b,--broker TEXT              Set the dripline broker address
   -p,--port UINT                Set the port for communication with the dripline broker
+  -u,--username TEXT            Specify the username for the rabbitmq broker
+  --password TEXT               Specify a password for the rabbitmq broker -- NOTE: this will be plain text on the command line and may end up in your command history!
+  --password-file TEXT          Specify a file (e.g. a secrets file) to be read in as the rabbitmq broker password
   --auth-file TEXT              Set the authentication file path
   --requests-exchange TEXT      Set the name of the requests exchange
   --alerts-exchange TEXT        Set the name of the alerts exchange
   --max-payload UINT            Set the maximum payload size (in bytes)
-  --loop-timeout-ms UINT        Set the loop timeout in ms
-  --message-wait-ms UINT        Set the message wait time in ms
   --heartbeat-routing-key TEXT  Set the first token of heartbeat routing keys: [token].[origin]
-  --heartbeat-interval-s UINT   Set the interval between heartbeats in s
+  --max-connection-attempts UINT
+                                Maximum number of times to attempt to connect to the broker
   -s,--specifier TEXT           Set the specifier
   -P,--payload TEXT ...         Add values to the payload
   --values TEXT ...             Add ordered values
@@ -87,6 +89,42 @@ For example, ``my.value.0=10`` would add this to the payload::
     my:
       value:
         - 10
+
+One keyword argument is interpreted by the agent itself rather than being sent as part of the
+payload:
+
+* ``save=[filename]`` writes the *payload* of the reply to the given file.  The format is chosen
+  from the file extension, so use ``.json`` or ``.yaml``.  Nothing is written if the reply has no
+  payload.  This is the way to recover a payload that is too large to print conveniently, and
+  unlike ``--json-print`` it writes only the payload, not the return code.
+
+
+Exit Codes
+==========
+
+The exit code of ``dl-agent`` is the *class* of the dripline return code, that is, the return code
+divided by 100:
+
+=========  =============================================================
+Exit code  Meaning
+=========  =============================================================
+0          Success (return code 0) **or a warning (return codes 1-5)**
+1          AMQP error (100-102)
+2          Resource error (200-203)
+3          Service error (300-310)
+4          Client error (400-404), including a reply timeout
+9          Unhandled exception (999)
+=========  =============================================================
+
+.. warning::
+   Because the mapping divides by 100, the warning return codes all have exit code **0**.  That
+   includes ``warning_no_action_taken`` (1) and ``warning_offline`` (4), the latter meaning that
+   the message was never sent at all.  A script that needs to distinguish success from a warning
+   must read the return code itself, for example from the ``return_code`` field of
+   ``dl-agent --json-print`` output, rather than relying on the exit code.
+
+If the agent is interrupted (for instance with ctrl-c) while it is waiting for a reply, it exits
+with a client error rather than reporting success, since no reply was received.
 
 
 Authentication
