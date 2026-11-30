@@ -31,6 +31,22 @@ Types of changes: Added, Changed, Deprecated, Removed, Fixed, Security
 - `library/listener.hh` and `library/listener.cc` (deleted).
 - `external/SimpleAmqpClient/` submodule (deleted).
 
+### Fixed
+
+- `dl-agent` no longer reports success when it is canceled (e.g. with ctrl-c) while waiting for a reply; it now exits with a client error, since no reply was received.  **Note:** this changes the exit code of an interrupted `dl-agent` from 0 to 4.
+- `dl-agent --json-print` no longer truncates its output at 5000 characters, which silently produced invalid JSON for larger replies (and dropped the `return_code`, which is serialized after the payload).
+- `--loop-timeout-ms` and `--message-wait-ms` are now registered correctly in `add_service_options`; two missing commas meant the option name and the config address were concatenated, so neither option could be used.
+- `hub::do_get_request`, `do_set_request` and `do_cmd_request` no longer call `front()` on an empty specifier, which was undefined behavior.  A request with no specifier now gets an `invalid_specifier` reply.
+- The integration tests' broker healthcheck actually checks the broker now.  It used bash's `&>` in a `CMD-SHELL` check, which `/bin/sh` (dash) parses as `&` plus a null redirection, so it reported healthy immediately and unconditionally; it also used `curl`, which is not present in the `rabbitmq:4-management` image.  It now uses `rabbitmq-diagnostics`.
+- The integration test driver scripts no longer report "Tests Passed" when the test container's exit code cannot be determined, and they now dump container logs and clean up on the failure path (previously both were unreachable).
+- `oscillator_ep_amplitude::do_set_request` replied with "Frequency set".
+
+### Changed
+
+- The integration tests now assert dripline return codes and reply payloads rather than only the exit code of `dl-agent`.  Because warning return codes (1-5) all map to exit code 0, the previous tests passed for operations that did nothing.  See `testing/integration/README.md`.
+- The `simple_service` example now stores the value it is set to and returns it from a get request, instead of replying with a fixed message and holding no state.  This makes the get/set round trip observable.
+- The integration test container is synchronized with healthchecks and `depends_on: condition: service_healthy` instead of a fixed `sleep`.
+
 
 ## [2.10.12] -- 2026-06-05
 
