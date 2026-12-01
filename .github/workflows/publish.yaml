@@ -174,9 +174,21 @@ jobs:
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
 
+      # This builder uses the docker-container builder (not specified because it's the default).
+      # It's able to see GHCR, but not the host daemon's image store,
+      # so it can access the cached deps image and is used to build the main dl-cpp image.
       - name: Set up Docker Buildx
         id: setup_buildx
         uses: docker/setup-buildx-action@v4
+
+      # This builder uses the docker builder.
+      # It's able to see the host daemon's image store, 
+      # so it can access the dl-cpp image that is built in the Build step and is used to build the integration tests image.
+      - name: Set up Docker Buildx with the docker driver
+        id: setup_buildx_docker
+        uses: docker/setup-buildx-action@v4
+        with:
+          driver: docker
 
       - name: Login to GHCR
         # This condition should match the `push` condition in the `Build` step just below
@@ -191,6 +203,7 @@ jobs:
         id: build
         uses: docker/build-push-action@v7
         with:
+          builder: ${{ steps.setup_buildx.outputs.name }}
           context: .
           push: ${{ github.event.inputs.keep-test-image == 'true' }}
           load: true
@@ -211,6 +224,7 @@ jobs:
         id: build_int_tests
         uses: docker/build-push-action@v7
         with:
+          builder: ${{ steps.setup_buildx_docker.outputs.name }}
           context: ./testing/integration
           push: false
           load: true
