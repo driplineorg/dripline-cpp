@@ -125,7 +125,7 @@ jobs:
           build-args: |
             img_repo=${{ env.BASE_IMAGE_REPO }}
             img_tag=${{ env.BASE_IMAGE_TAG }}
-            narg=2
+            narg=4
           platforms: linux/amd64,linux/arm64
           tags: ${{ steps.deps_tag.outputs.deps_image }}
           # mode=max stores every layer including BDE and rmqcpp, so a GHA cache hit
@@ -153,7 +153,7 @@ jobs:
     needs: [build_deps]
 
     env:
-      NARG: 2
+      NARG: 4
       TAG: "gha-test${{ github.event.inputs.test-image-tag-suffix }}"
       INT_TAG: gha-int-test
 
@@ -357,11 +357,6 @@ jobs:
 
   build_and_push:
 
-    runs-on: ubuntu-latest
-
-    env:
-      NARG: 2
-
     # This job runs on push (limited above to develop, main and tags) and pull_requests marked read_for_review
     # Pushing images is limited below to push events
     if: |
@@ -379,117 +374,111 @@ jobs:
             build-examples: 'TRUE'
             enable-testing: 'TRUE'
             tag-suffix: '-dev'
-            do-integration: true
-            int-tag-suffix: '-int-test'
           - build: release
             build-type: RELEASE
             build-examples: 'FALSE'
             enable-testing: 'FALSE'
             tag-suffix: ''
-            do-integration: false
-            int-tag-suffix: ''
+
+    uses: docker/github-builder/.github/workflows/build.yml@v1
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    with:
+      output: image
+      push: ${{ github.event_name == 'push' }}
+      platforms: linux/amd64,linux/arm64
+      build-args: |
+        deps_image=${{ needs.build_deps.outputs.deps_image }}
+        build_type=${{ matrix.build-type }}
+        build_examples=${{ matrix.build-examples }}
+        enable_testing=${{ matrix.enable-testing }}
+        narg=2
+      meta-images: |
+        docker.io/${{ github.repository }}
+        ghcr.io/${{ github.repository }}
+      meta-flavor: |
+        latest=auto
+        suffix=${{ matrix.tag-suffix }},onlatest=true
+      meta-tags: |
+        type=semver,pattern={{raw}}
+        type=ref,event=branch
+        type=ref,event=pr
+        type=raw,value=latest,enable=${{ github.ref == format('refs/heads{0}', 'main') }}
+      cache: true
+      cache-scope: dl-cpp-app-${{ matrix.build }}
+      cache-mode: min
+    secrets:
+      registry-auths: |
+        - registry: docker.io
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+        - registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+
+  build_and_push_integration:
+
+    if: |
+      github.event_name == 'push' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.draft == false)
+
+    needs: [build_and_push]
+
+    uses: docker/github-builder/.github/workflows/build.yml@v1
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    with:
+      output: image
+      context: ./testing/integration
+      push: ${{ github.event_name == 'push' }}
+      platforms: linux/amd64,linux/arm64
+      build-args: |
+        img_user=ghcr.io/driplineorg
+        img_repo=dripline-cpp
+        img_tag=latest-dev
+      meta-images: |
+        ghcr.io/${{ github.repository }}
+      meta-flavor: |
+        latest=auto
+        suffix=-int-test,onlatest=true
+      meta-tags: |
+        type=semver,pattern={{raw}}
+        type=ref,event=branch
+        type=ref,event=pr
+        type=raw,value=latest,enable=${{ github.ref == format('refs/heads{0}', 'main') }}
+      cache: true
+      cache-scope: dl-cpp-int-dev
+      cache-mode: min
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+
+  release:
+
+    runs-on: ubuntu-latest
+
+    needs: [build_and_push]
+
+    if: github.event_name == 'push' && contains(github.ref, 'refs/tags/')
+
+    permissions:
+      contents: write
 
     steps:
 
       - name: Checkout the repo
         uses: actions/checkout@v7
-        with:
-          submodules: recursive
-
-      - name: Docker meta
-        id: docker_meta
-        uses: docker/metadata-action@v6
-        with:
-          images: |
-            ${{ env.REGISTRY_OLD }}/${{ github.repository }}
-            ${{ env.REGISTRY }}/${{ github.repository }}
-          flavor: |
-            latest=auto
-            suffix=${{ matrix.tag-suffix }},onlatest=true
-          tags: |
-            type=semver,pattern={{raw}}
-            type=ref,event=branch
-            type=ref,event=pr
-            type=raw,value=latest,enable=${{ github.ref == format('refs/heads{0}', 'main') }}
-
-      - name: Docker meta - integration
-        id: docker_meta_integration
-        if: ${{ matrix.do-integration }}
-        uses: docker/metadata-action@v6
-        with:
-          images: |
-            ${{ env.REGISTRY }}/${{ github.repository }}
-          flavor: |
-            latest=auto
-            suffix=${{ matrix.int-tag-suffix }},onlatest=true
-          tags: |
-            type=semver,pattern={{raw}}
-            type=ref,event=branch
-            type=ref,event=pr
-            type=raw,value=latest,enable=${{ github.ref == format('refs/heads{0}', 'main') }}
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-
-      - name: Set up Docker Buildx
-        id: setup_buildx
-        uses: docker/setup-buildx-action@v4
-        with:
-          buildkitd-flags: --debug
-
-      - name: Login to Docker Hub
-        uses: docker/login-action@v4
-        with:
-          registry: ${{ env.REGISTRY_OLD }}
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-
-      - name: Login to GHCR
-        uses: docker/login-action@v4
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build and push
-        id: build_push
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          push: ${{ github.event_name == 'push' }}  # limited to develop, main, and tags; don't push on PR
-          build-args: |
-            deps_image=${{ needs.build_deps.outputs.deps_image }}
-            build_type=${{ matrix.build-type }}
-            build_examples=${{ matrix.build-examples }}
-            enable_testing=${{ matrix.enable-testing }}
-            narg=${{ env.NARG }}
-          tags: ${{ steps.docker_meta.outputs.tags }}
-          platforms: linux/amd64,linux/arm64
-          # Scope names use dl-cpp-app-* to avoid loading stale pre-split caches.
-          # mode=min is appropriate now: only the dripline-cpp build layer is cached
-          # here; the heavy deps layers come from the deps image pull.
-          cache-from: type=gha,scope=dl-cpp-app-${{ matrix.build }}
-          cache-to: type=gha,mode=min,scope=dl-cpp-app-${{ matrix.build }}
-
-      - name: Build and push - integration
-        id: build_push_integration
-        if: ${{ matrix.do-integration }}
-        uses: docker/build-push-action@v7
-        with:
-          context: ./testing/integration
-          push: ${{ github.event_name == 'push' }}  # limited to develop, main, and tags; don't push on PR
-          build-args: |
-            img_user=${{ env.REGISTRY }}/driplineorg
-            img_repo=dripline-cpp
-            img_tag=latest-dev
-          tags: ${{ steps.docker_meta_integration.outputs.tags }}
-          platforms: linux/amd64,linux/arm64
-          cache-from: type=gha,scope=dl-cpp-int-${{ matrix.build }}
-          cache-to: type=gha,mode=min,scope=dl-cpp-int-${{ matrix.build }}
 
       - name: Release with a changelog
         uses: rasmus-saks/release-a-changelog-action@v1.2.0
-        if: ${{ github.event_name == 'push' && contains(github.ref, 'refs/tags/') }}
         with:
           github-token: '${{ secrets.GITHUB_TOKEN }}'
           path: 'changelog.md'
