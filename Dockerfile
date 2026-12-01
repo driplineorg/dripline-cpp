@@ -1,91 +1,43 @@
-ARG img_repo=python
-ARG img_tag=3.15-slim-trixie
+# Dockerfile — builds and installs dripline-cpp.
+#
+# This Dockerfile starts FROM a pre-built dependencies image (Dockerfile.deps)
+# that contains all build dependencies (system packages, pybind11, BDE, rmqcpp).
+# Building the full image is a two-step process:
+#
+# Step 1 — Build (or pull) the deps image:
+#
+#   # Option A: pull the pre-built image from GHCR (fastest)
+#   DEPS_IMAGE=ghcr.io/driplineorg/dripline-cpp:deps-latest
+#
+#   # Option B: build deps locally (needed when deps change or working offline)
+#   docker build \
+#     -f Dockerfile.deps \
+#     --build-arg narg=$(nproc) \
+#     -t dripline-cpp-deps:local \
+#     .
+#   DEPS_IMAGE=dripline-cpp-deps:local
+#
+# Step 2 — Build dripline-cpp:
+#
+#   docker build \
+#     --build-arg deps_image=${DEPS_IMAGE} \
+#     --build-arg build_type=Release \
+#     -t dripline-cpp:local \
+#     .
+#
+# Note: if deps_image is omitted, the ARG below defaults to the upstream Python
+# base image, which lets `docker build .` work but will rebuild deps from scratch.
 
-# This FROM line includes a label so that the dependencies can be built by themselves by using the `--target` argument of `docker build`
-FROM ${img_repo}:${img_tag} AS base
+ARG deps_image=python:3.15-slim-trixie
+
+FROM ${deps_image}
+
+# note that the build dir is *not* in source, this is so that the source can be mounted onto the container without covering the build target
 
 ARG build_type=Release
 ARG build_examples=FALSE
 ARG enable_testing=FALSE
 ARG narg=2
-
-# use pybind11_checkout to specify a tag or branch name to checkout
-ARG pybind11_checkout=v3.0.1
-ARG pybind11_repo=https://github.com/pybind/pybind11.git
-ARG pybind11_name=pybind11
-
-# Most dependencies
-# The apt-provided cmake is new enough: bde requires 3.24 and rmqcpp requires 3.25, and Debian
-# bookworm and trixie provide 3.25.1 and 3.31.6 respectively.
-RUN apt-get update && \
-    apt-get clean && \
-    apt-get --fix-missing  -y install --no-install-recommends \
-        build-essential \
-        cmake \
-#        gdb \
-#        pybind11-dev \
-        git \
-        libyaml-cpp-dev \
-        rapidjson-dev \
-        libboost-dev \
-        libboost-filesystem-dev \
-        libboost-system-dev \
-        libboost-chrono-dev \
-        libssl-dev \
-        zlib1g-dev \
-        libzstd-dev \
-        ninja-build \
-        pkg-config && \
-    rm -rf /var/lib/apt/lists/* && \
-    # Pybind11 install
-    cd /usr/local && \
-    git clone ${pybind11_repo} ${pybind11_name} && \
-    cd ${pybind11_name} && \
-    git checkout ${pybind11_checkout} && \
-    mkdir build && \
-    cd build && \
-    cmake -DPYBIND11_TEST=FALSE .. && \
-    make -j${narg} install && \
-    cd / && \
-    rm -rf /usr/local/${pybind11_name}
-
-# rmqcpp and the Bloomberg BDE libraries it is built on have no system packages, so they are
-# built from source.  install_dependencies.sh clones and builds in a temporary directory, which
-# it removes when it is done, so this stays a single self-contained layer.
-#
-# The pinned versions live in install_dependencies.sh and nowhere else.  These args default to
-# empty and are passed on only when set, so that the script's own defaults apply otherwise.
-ARG bde_version=
-ARG rmqcpp_repo=
-ARG rmqcpp_ref=
-
-COPY install_dependencies.sh /usr/local/bin/install_dependencies.sh
-RUN chmod +x /usr/local/bin/install_dependencies.sh && \
-    /usr/local/bin/install_dependencies.sh \
-        --prefix=/usr/local \
-        --jobs=${narg} \
-        ${bde_version:+--bde-version=${bde_version}} \
-        ${rmqcpp_repo:+--rmqcpp-repo=${rmqcpp_repo}} \
-        ${rmqcpp_ref:+--rmqcpp-ref=${rmqcpp_ref}} && \
-    # Drop debug info from the installed dependency libraries.  The static archives get
-    # --strip-debug rather than --strip-unneeded, which would discard symbols that consumers
-    # of the archives still need to link against.
-    find /usr/local/lib -name '*.a' -type f -exec strip --strip-debug {} + && \
-    find /usr/local/lib -name '*.so*' -type f -exec strip --strip-unneeded {} +
-
-FROM base AS devel
-
-RUN apt-get update && \
-    apt-get clean && \
-    apt-get --fix-missing  -y install \
-        nano \
-        gdb \
-        valgrind \
-        cmake-curses-gui
-
-FROM base
-
-# note that the build dir is *not* in source, this is so that the source can me mounted onto the container without covering the build target
 
 COPY .git /usr/local/src/.git
 COPY documentation /usr/local/src/documentation
