@@ -1,286 +1,845 @@
 {
-  "info": {
-    "_postman_id": "745e3298-6aa9-4739-a0b3-77543eb49ad9",
-    "name": "RabbitMQ for Dripline",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "34537662"
-  },
-  "item": [
-    {
-      "name": "rabbit-broker:15672/api/exchanges/%2f/requests",
-      "event": [
+    "info": {
+        "name": "RabbitMQ setup for Dripline",
+        "description": "Asserts that the dripline mesh declared the exchanges, queues and bindings it is supposed to.  The broker host is the {{broker_host}} variable, so the collection can be run against a host-published broker with: newman run ... --env-var broker_host=localhost",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test(\"Status code is 200\", function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "",
-              "pm.test(\"The response has the expected properties\", function () {",
-              "    const responseJson = pm.response.json();",
-              "    pm.expect(responseJson.durable).to.be.a(\"boolean\");",
-              "    pm.expect(responseJson.durable).to.eql(true);",
-              "    pm.expect(responseJson.name).to.eql(\"requests\");",
-              "    pm.expect(responseJson.type).to.eql(\"topic\");",
-              "});",
-              ""
+            "name": "exchange: requests",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status code is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "",
+                            "pm.test(\"The requests exchange is a durable topic exchange\", function () {",
+                            "    const ex = pm.response.json();",
+                            "    pm.expect(ex.name).to.eql(\"requests\");",
+                            "    pm.expect(ex.type).to.eql(\"topic\");",
+                            "    pm.expect(ex.durable).to.be.a(\"boolean\");",
+                            "    pm.expect(ex.durable).to.eql(true);",
+                            "});"
+                        ]
+                    }
+                }
             ],
-            "type": "text/javascript",
-            "packages": {},
-            "requests": {}
-          }
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{broker_host}}:15672/api/exchanges/%2f/requests",
+                    "host": [
+                        "{{broker_host}}"
+                    ],
+                    "port": "15672",
+                    "path": [
+                        "api",
+                        "exchanges",
+                        "%2f",
+                        "requests"
+                    ]
+                },
+                "auth": {
+                    "type": "basic",
+                    "basic": [
+                        {
+                            "key": "password",
+                            "value": "dripline",
+                            "type": "string"
+                        },
+                        {
+                            "key": "username",
+                            "value": "dripline",
+                            "type": "string"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "exchange: alerts",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status code is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "",
+                            "pm.test(\"The alerts exchange is a durable topic exchange\", function () {",
+                            "    const ex = pm.response.json();",
+                            "    pm.expect(ex.name).to.eql(\"alerts\");",
+                            "    pm.expect(ex.type).to.eql(\"topic\");",
+                            "    pm.expect(ex.durable).to.be.a(\"boolean\");",
+                            "    pm.expect(ex.durable).to.eql(true);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{broker_host}}:15672/api/exchanges/%2f/alerts",
+                    "host": [
+                        "{{broker_host}}"
+                    ],
+                    "port": "15672",
+                    "path": [
+                        "api",
+                        "exchanges",
+                        "%2f",
+                        "alerts"
+                    ]
+                },
+                "auth": {
+                    "type": "basic",
+                    "basic": [
+                        {
+                            "key": "password",
+                            "value": "dripline",
+                            "type": "string"
+                        },
+                        {
+                            "key": "username",
+                            "value": "dripline",
+                            "type": "string"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "queue: simple",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status code is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "",
+                            "pm.test(\"The simple queue exists and is durable\", function () {",
+                            "    const queue = pm.response.json();",
+                            "    pm.expect(queue.name).to.eql(\"simple\");",
+                            "    pm.expect(queue.durable).to.be.a(\"boolean\");",
+                            "    pm.expect(queue.durable).to.eql(true);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{broker_host}}:15672/api/queues/%2f/simple",
+                    "host": [
+                        "{{broker_host}}"
+                    ],
+                    "port": "15672",
+                    "path": [
+                        "api",
+                        "queues",
+                        "%2f",
+                        "simple"
+                    ]
+                },
+                "auth": {
+                    "type": "basic",
+                    "basic": [
+                        {
+                            "key": "password",
+                            "value": "dripline",
+                            "type": "string"
+                        },
+                        {
+                            "key": "username",
+                            "value": "dripline",
+                            "type": "string"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "bindings: requests -> simple",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status code is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "",
+                            "pm.test(\"The requests exchange is bound to simple with the expected routing keys\", function () {",
+                            "    const bindings = pm.response.json();",
+                            "    pm.expect(bindings).to.be.an(\"array\");",
+                            "",
+                            "    const keys = bindings",
+                            "        .filter(b => b.source === \"requests\" && b.destination === \"simple\")",
+                            "        .map(b => b.routing_key);",
+                            "",
+                            "    pm.expect(keys).to.include.members([\"broadcast.#\", \"simple.#\"]);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{broker_host}}:15672/api/bindings/%2f/e/requests/q/simple",
+                    "host": [
+                        "{{broker_host}}"
+                    ],
+                    "port": "15672",
+                    "path": [
+                        "api",
+                        "bindings",
+                        "%2f",
+                        "e",
+                        "requests",
+                        "q",
+                        "simple"
+                    ]
+                },
+                "auth": {
+                    "type": "basic",
+                    "basic": [
+                        {
+                            "key": "password",
+                            "value": "dripline",
+                            "type": "string"
+                        },
+                        {
+                            "key": "username",
+                            "value": "dripline",
+                            "type": "string"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "queue: osc_svc_hub",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status code is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "",
+                            "pm.test(\"The osc_svc_hub queue exists and is durable\", function () {",
+                            "    const queue = pm.response.json();",
+                            "    pm.expect(queue.name).to.eql(\"osc_svc_hub\");",
+                            "    pm.expect(queue.durable).to.be.a(\"boolean\");",
+                            "    pm.expect(queue.durable).to.eql(true);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{broker_host}}:15672/api/queues/%2f/osc_svc_hub",
+                    "host": [
+                        "{{broker_host}}"
+                    ],
+                    "port": "15672",
+                    "path": [
+                        "api",
+                        "queues",
+                        "%2f",
+                        "osc_svc_hub"
+                    ]
+                },
+                "auth": {
+                    "type": "basic",
+                    "basic": [
+                        {
+                            "key": "password",
+                            "value": "dripline",
+                            "type": "string"
+                        },
+                        {
+                            "key": "username",
+                            "value": "dripline",
+                            "type": "string"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "bindings: requests -> osc_svc_hub",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status code is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "",
+                            "pm.test(\"The requests exchange is bound to osc_svc_hub with the expected routing keys\", function () {",
+                            "    const bindings = pm.response.json();",
+                            "    pm.expect(bindings).to.be.an(\"array\");",
+                            "",
+                            "    const keys = bindings",
+                            "        .filter(b => b.source === \"requests\" && b.destination === \"osc_svc_hub\")",
+                            "        .map(b => b.routing_key);",
+                            "",
+                            "    pm.expect(keys).to.include.members([\"broadcast.#\", \"osc_svc_hub.#\"]);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{broker_host}}:15672/api/bindings/%2f/e/requests/q/osc_svc_hub",
+                    "host": [
+                        "{{broker_host}}"
+                    ],
+                    "port": "15672",
+                    "path": [
+                        "api",
+                        "bindings",
+                        "%2f",
+                        "e",
+                        "requests",
+                        "q",
+                        "osc_svc_hub"
+                    ]
+                },
+                "auth": {
+                    "type": "basic",
+                    "basic": [
+                        {
+                            "key": "password",
+                            "value": "dripline",
+                            "type": "string"
+                        },
+                        {
+                            "key": "username",
+                            "value": "dripline",
+                            "type": "string"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "queue: osc_svc_ep",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status code is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "",
+                            "pm.test(\"The osc_svc_ep queue exists and is durable\", function () {",
+                            "    const queue = pm.response.json();",
+                            "    pm.expect(queue.name).to.eql(\"osc_svc_ep\");",
+                            "    pm.expect(queue.durable).to.be.a(\"boolean\");",
+                            "    pm.expect(queue.durable).to.eql(true);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{broker_host}}:15672/api/queues/%2f/osc_svc_ep",
+                    "host": [
+                        "{{broker_host}}"
+                    ],
+                    "port": "15672",
+                    "path": [
+                        "api",
+                        "queues",
+                        "%2f",
+                        "osc_svc_ep"
+                    ]
+                },
+                "auth": {
+                    "type": "basic",
+                    "basic": [
+                        {
+                            "key": "password",
+                            "value": "dripline",
+                            "type": "string"
+                        },
+                        {
+                            "key": "username",
+                            "value": "dripline",
+                            "type": "string"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "bindings: requests -> osc_svc_ep",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status code is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "",
+                            "pm.test(\"The requests exchange is bound to osc_svc_ep with the expected routing keys\", function () {",
+                            "    const bindings = pm.response.json();",
+                            "    pm.expect(bindings).to.be.an(\"array\");",
+                            "",
+                            "    const keys = bindings",
+                            "        .filter(b => b.source === \"requests\" && b.destination === \"osc_svc_ep\")",
+                            "        .map(b => b.routing_key);",
+                            "",
+                            "    pm.expect(keys).to.include.members([\"broadcast.#\", \"osc_svc_ep.#\", \"frequency.#\", \"amplitude.#\"]);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{broker_host}}:15672/api/bindings/%2f/e/requests/q/osc_svc_ep",
+                    "host": [
+                        "{{broker_host}}"
+                    ],
+                    "port": "15672",
+                    "path": [
+                        "api",
+                        "bindings",
+                        "%2f",
+                        "e",
+                        "requests",
+                        "q",
+                        "osc_svc_ep"
+                    ]
+                },
+                "auth": {
+                    "type": "basic",
+                    "basic": [
+                        {
+                            "key": "password",
+                            "value": "dripline",
+                            "type": "string"
+                        },
+                        {
+                            "key": "username",
+                            "value": "dripline",
+                            "type": "string"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "queue: in_phase",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status code is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "",
+                            "pm.test(\"The in_phase queue exists and is durable\", function () {",
+                            "    const queue = pm.response.json();",
+                            "    pm.expect(queue.name).to.eql(\"in_phase\");",
+                            "    pm.expect(queue.durable).to.be.a(\"boolean\");",
+                            "    pm.expect(queue.durable).to.eql(true);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{broker_host}}:15672/api/queues/%2f/in_phase",
+                    "host": [
+                        "{{broker_host}}"
+                    ],
+                    "port": "15672",
+                    "path": [
+                        "api",
+                        "queues",
+                        "%2f",
+                        "in_phase"
+                    ]
+                },
+                "auth": {
+                    "type": "basic",
+                    "basic": [
+                        {
+                            "key": "password",
+                            "value": "dripline",
+                            "type": "string"
+                        },
+                        {
+                            "key": "username",
+                            "value": "dripline",
+                            "type": "string"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "bindings: requests -> in_phase",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status code is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "",
+                            "pm.test(\"The requests exchange is bound to in_phase with the expected routing keys\", function () {",
+                            "    const bindings = pm.response.json();",
+                            "    pm.expect(bindings).to.be.an(\"array\");",
+                            "",
+                            "    const keys = bindings",
+                            "        .filter(b => b.source === \"requests\" && b.destination === \"in_phase\")",
+                            "        .map(b => b.routing_key);",
+                            "",
+                            "    pm.expect(keys).to.include.members([\"in_phase.#\"]);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{broker_host}}:15672/api/bindings/%2f/e/requests/q/in_phase",
+                    "host": [
+                        "{{broker_host}}"
+                    ],
+                    "port": "15672",
+                    "path": [
+                        "api",
+                        "bindings",
+                        "%2f",
+                        "e",
+                        "requests",
+                        "q",
+                        "in_phase"
+                    ]
+                },
+                "auth": {
+                    "type": "basic",
+                    "basic": [
+                        {
+                            "key": "password",
+                            "value": "dripline",
+                            "type": "string"
+                        },
+                        {
+                            "key": "username",
+                            "value": "dripline",
+                            "type": "string"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "queue: quadrature",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status code is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "",
+                            "pm.test(\"The quadrature queue exists and is durable\", function () {",
+                            "    const queue = pm.response.json();",
+                            "    pm.expect(queue.name).to.eql(\"quadrature\");",
+                            "    pm.expect(queue.durable).to.be.a(\"boolean\");",
+                            "    pm.expect(queue.durable).to.eql(true);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{broker_host}}:15672/api/queues/%2f/quadrature",
+                    "host": [
+                        "{{broker_host}}"
+                    ],
+                    "port": "15672",
+                    "path": [
+                        "api",
+                        "queues",
+                        "%2f",
+                        "quadrature"
+                    ]
+                },
+                "auth": {
+                    "type": "basic",
+                    "basic": [
+                        {
+                            "key": "password",
+                            "value": "dripline",
+                            "type": "string"
+                        },
+                        {
+                            "key": "username",
+                            "value": "dripline",
+                            "type": "string"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "bindings: requests -> quadrature",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status code is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "",
+                            "pm.test(\"The requests exchange is bound to quadrature with the expected routing keys\", function () {",
+                            "    const bindings = pm.response.json();",
+                            "    pm.expect(bindings).to.be.an(\"array\");",
+                            "",
+                            "    const keys = bindings",
+                            "        .filter(b => b.source === \"requests\" && b.destination === \"quadrature\")",
+                            "        .map(b => b.routing_key);",
+                            "",
+                            "    pm.expect(keys).to.include.members([\"quadrature.#\"]);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{broker_host}}:15672/api/bindings/%2f/e/requests/q/quadrature",
+                    "host": [
+                        "{{broker_host}}"
+                    ],
+                    "port": "15672",
+                    "path": [
+                        "api",
+                        "bindings",
+                        "%2f",
+                        "e",
+                        "requests",
+                        "q",
+                        "quadrature"
+                    ]
+                },
+                "auth": {
+                    "type": "basic",
+                    "basic": [
+                        {
+                            "key": "password",
+                            "value": "dripline",
+                            "type": "string"
+                        },
+                        {
+                            "key": "username",
+                            "value": "dripline",
+                            "type": "string"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "queue: iq",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status code is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "",
+                            "pm.test(\"The iq queue exists and is durable\", function () {",
+                            "    const queue = pm.response.json();",
+                            "    pm.expect(queue.name).to.eql(\"iq\");",
+                            "    pm.expect(queue.durable).to.be.a(\"boolean\");",
+                            "    pm.expect(queue.durable).to.eql(true);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{broker_host}}:15672/api/queues/%2f/iq",
+                    "host": [
+                        "{{broker_host}}"
+                    ],
+                    "port": "15672",
+                    "path": [
+                        "api",
+                        "queues",
+                        "%2f",
+                        "iq"
+                    ]
+                },
+                "auth": {
+                    "type": "basic",
+                    "basic": [
+                        {
+                            "key": "password",
+                            "value": "dripline",
+                            "type": "string"
+                        },
+                        {
+                            "key": "username",
+                            "value": "dripline",
+                            "type": "string"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "bindings: requests -> iq",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status code is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "",
+                            "pm.test(\"The requests exchange is bound to iq with the expected routing keys\", function () {",
+                            "    const bindings = pm.response.json();",
+                            "    pm.expect(bindings).to.be.an(\"array\");",
+                            "",
+                            "    const keys = bindings",
+                            "        .filter(b => b.source === \"requests\" && b.destination === \"iq\")",
+                            "        .map(b => b.routing_key);",
+                            "",
+                            "    pm.expect(keys).to.include.members([\"iq.#\"]);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{broker_host}}:15672/api/bindings/%2f/e/requests/q/iq",
+                    "host": [
+                        "{{broker_host}}"
+                    ],
+                    "port": "15672",
+                    "path": [
+                        "api",
+                        "bindings",
+                        "%2f",
+                        "e",
+                        "requests",
+                        "q",
+                        "iq"
+                    ]
+                },
+                "auth": {
+                    "type": "basic",
+                    "basic": [
+                        {
+                            "key": "password",
+                            "value": "dripline",
+                            "type": "string"
+                        },
+                        {
+                            "key": "username",
+                            "value": "dripline",
+                            "type": "string"
+                        }
+                    ]
+                }
+            }
         }
-      ],
-      "request": {
-        "auth": {
-          "type": "basic",
-          "basic": [
+    ],
+    "auth": {
+        "type": "basic",
+        "basic": [
             {
-              "key": "password",
-              "value": "dripline",
-              "type": "string"
+                "key": "password",
+                "value": "dripline",
+                "type": "string"
             },
             {
-              "key": "username",
-              "value": "dripline",
-              "type": "string"
+                "key": "username",
+                "value": "dripline",
+                "type": "string"
             }
-          ]
-        },
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "rabbit-broker:15672/api/exchanges/%2f/requests",
-          "host": [
-            "rabbit-broker"
-          ],
-          "port": "15672",
-          "path": [
-            "api",
-            "exchanges",
-            "%2f",
-            "requests"
-          ]
-        }
-      },
-      "response": []
+        ]
     },
-    {
-      "name": "rabbit-broker:15672/api/exchanges/%2f/alerts",
-      "event": [
+    "variable": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test(\"Status code is 200\", function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "",
-              "pm.test(\"The response has the expected properties\", function () {",
-              "    const responseJson = pm.response.json();",
-              "    pm.expect(responseJson.durable).to.be.a(\"boolean\");",
-              "    pm.expect(responseJson.durable).to.eql(true);",
-              "    pm.expect(responseJson.name).to.eql(\"alerts\");",
-              "    pm.expect(responseJson.type).to.eql(\"topic\");",
-              "});",
-              ""
-            ],
-            "type": "text/javascript",
-            "packages": {},
-            "requests": {}
-          }
+            "key": "broker_host",
+            "value": "rabbit-broker",
+            "type": "string"
         }
-      ],
-      "request": {
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "password",
-              "value": "dripline",
-              "type": "string"
-            },
-            {
-              "key": "username",
-              "value": "dripline",
-              "type": "string"
-            }
-          ]
-        },
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "rabbit-broker:15672/api/exchanges/%2f/alerts",
-          "host": [
-            "rabbit-broker"
-          ],
-          "port": "15672",
-          "path": [
-            "api",
-            "exchanges",
-            "%2f",
-            "alerts"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "rabbit-broker:15672/api/queues/%2f/simple",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test(\"Status code is 200\", function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "",
-              "pm.test(\"The response has the expected properties\", function () {",
-              "    const responseJson = pm.response.json();",
-              "    pm.expect(responseJson.durable).to.be.a(\"boolean\");",
-              "    pm.expect(responseJson.durable).to.eql(true);",
-              "    pm.expect(responseJson.name).to.eql(\"simple\");",
-              "});",
-              ""
-            ],
-            "type": "text/javascript",
-            "packages": {},
-            "requests": {}
-          }
-        }
-      ],
-      "request": {
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "password",
-              "value": "dripline",
-              "type": "string"
-            },
-            {
-              "key": "username",
-              "value": "dripline",
-              "type": "string"
-            }
-          ]
-        },
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "rabbit-broker:15672/api/queues/%2f/simple",
-          "host": [
-            "rabbit-broker"
-          ],
-          "port": "15672",
-          "path": [
-            "api",
-            "queues",
-            "%2f",
-            "simple"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "rabbit-broker:15672/api/bindings/%2f/e/requests/q/simple",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test(\"Status code is 200\", function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "",
-              "pm.test(\"The response has the right properties\", function () {",
-              "    const responseJson = pm.response.json();",
-              "    pm.expect(responseJson).to.be.an(\"array\");",
-              "",
-              "    pm.expect(responseJson[0].source).to.eql(\"requests\");",
-              "    pm.expect(responseJson[0].destination).to.eql(\"simple\");",
-              "    pm.expect(responseJson[0].routing_key).to.eql(\"broadcast.#\");",
-              "    pm.expect(responseJson[1].source).to.eql(\"requests\");",
-              "    pm.expect(responseJson[1].destination).to.eql(\"simple\");",
-              "    pm.expect(responseJson[1].routing_key).to.eql(\"simple.#\");",
-              "});",
-              "",
-              ""
-            ],
-            "type": "text/javascript",
-            "packages": {},
-            "requests": {}
-          }
-        },
-        {
-          "listen": "prerequest",
-          "script": {
-            "packages": {},
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "rabbit-broker:15672/api/bindings/%2f/e/requests/q/simple",
-          "host": [
-            "rabbit-broker"
-          ],
-          "port": "15672",
-          "path": [
-            "api",
-            "bindings",
-            "%2f",
-            "e",
-            "requests",
-            "q",
-            "simple"
-          ]
-        }
-      },
-      "response": []
-    }
-  ],
-  "auth": {
-    "type": "basic",
-    "basic": [
-      {
-        "key": "password",
-        "value": "dripline",
-        "type": "string"
-      },
-      {
-        "key": "username",
-        "value": "dripline",
-        "type": "string"
-      }
     ]
-  },
-  "event": [
-    {
-      "listen": "prerequest",
-      "script": {
-        "type": "text/javascript",
-        "packages": {},
-        "exec": [
-          ""
-        ]
-      }
-    },
-    {
-      "listen": "test",
-      "script": {
-        "type": "text/javascript",
-        "packages": {},
-        "exec": [
-          ""
-        ]
-      }
-    }
-  ]
 }

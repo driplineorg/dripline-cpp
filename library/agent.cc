@@ -220,8 +220,9 @@ namespace dripline
 
             if( t_msg_receiver.is_canceled() )
             {
-                LDEBUG( dlog, "Agent canceled while waiting for reply" );
-                f_agent->set_return( dl_success().rc_value() );
+                // this is not a success: we stopped waiting before any reply arrived
+                LWARN( dlog, "Agent canceled while waiting for reply; no reply was received" );
+                f_agent->set_return( dl_client_error().rc_value() );
             }
             else if( t_reply )
             {

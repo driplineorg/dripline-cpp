@@ -27,7 +27,9 @@ namespace dripline
     simple_service::simple_service( const scarab::param_node& a_config, const scarab::authentication& a_auth ) :
             scarab::cancelable(),
             service( a_config, a_auth ),
-            f_return( dl_success().rc_value() )
+            f_value( new scarab::param() ),
+            f_return( dl_success().rc_value() ),
+            f_value_mutex()
     {
     }
 
@@ -58,6 +60,38 @@ namespace dripline
         }
 
         return;
+    }
+
+    reply_ptr_t simple_service::do_get_request( const request_ptr_t a_request )
+    {
+        scarab::param_ptr_t t_reply_payload( new scarab::param_node() );
+        scarab::param_node& t_reply_node = t_reply_payload->as_node();
+
+        {
+            std::lock_guard< std::mutex > t_lock( f_value_mutex );
+            t_reply_node.add( "value", f_value->clone() );
+        }
+
+        return a_request->reply( dl_success(), "Get request succeeded", std::move(t_reply_payload) );
+    }
+
+    reply_ptr_t simple_service::do_set_request( const request_ptr_t a_request )
+    {
+        if( ! a_request->payload().is_node() ||
+            ! a_request->payload().as_node().has( "values" ) ||
+            ! a_request->payload()["values"].is_array() ||
+            a_request->payload()["values"].as_array().empty() )
+        {
+            return a_request->reply( dl_service_error_bad_payload(), "An OP_SET request requires a non-empty \"values\" array" );
+        }
+
+        {
+            std::lock_guard< std::mutex > t_lock( f_value_mutex );
+            f_value = a_request->payload()["values"][0].clone();
+            LDEBUG( dlog, "Stored new value: " << *f_value );
+        }
+
+        return a_request->reply( dl_success(), "Value set" );
     }
 
     reply_ptr_t simple_service::do_cmd_request( const request_ptr_t a_request )

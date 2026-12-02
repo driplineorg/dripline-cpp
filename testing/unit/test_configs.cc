@@ -9,6 +9,8 @@
 #include "monitor_config.hh"
 #include "service_config.hh"
 
+#include "application.hh"
+
 #include "catch2/catch_test_macros.hpp"
 
 TEST_CASE( "dripline_config_defaults", "[config]" )
@@ -48,4 +50,17 @@ TEST_CASE( "monitor_config_defaults", "[config]" )
 {
     dripline::monitor_config t_config;
     REQUIRE( t_config.has( "dripline_mesh" ) );
+}
+
+TEST_CASE( "add_service_options_registers_options", "[config]" )
+{
+    // Two missing commas used to concatenate the adjacent string literals, so the option
+    // names became "--loop-timeout-msloop_timeout_ms" and "--message-wait-msmessage_wait_ms"
+    // and the config address became the description.  Neither option could be used.
+    scarab::main_app the_app;
+    dripline::add_service_options( the_app );
+
+    REQUIRE_NOTHROW( the_app.get_option( "--loop-timeout-ms" ) );
+    REQUIRE_NOTHROW( the_app.get_option( "--message-wait-ms" ) );
+    REQUIRE_NOTHROW( the_app.get_option( "--heartbeat-interval-s" ) );
 }
