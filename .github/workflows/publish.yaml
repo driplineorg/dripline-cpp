@@ -395,6 +395,8 @@ jobs:
         build_examples=${{ matrix.build-examples }}
         enable_testing=${{ matrix.enable-testing }}
         narg=2
+        git_commit=${{ github.sha }}
+        git_describe=${{ github.ref_name }}
       meta-images: |
         docker.io/${{ github.repository }}
         ghcr.io/${{ github.repository }}

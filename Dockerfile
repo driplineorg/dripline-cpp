@@ -38,8 +38,9 @@ ARG build_type=Release
 ARG build_examples=FALSE
 ARG enable_testing=FALSE
 ARG narg=2
+ARG git_commit=""
+ARG git_describe=""
 
-COPY .git /usr/local/src/.git
 COPY documentation /usr/local/src/documentation
 COPY scarab /usr/local/src/scarab
 COPY library /usr/local/src/library
@@ -60,6 +61,8 @@ RUN mkdir -p /usr/local/build && \
         -DDripline_ENABLE_TESTING:BOOL=${enable_testing} \
         -DDripline_BUILD_PYTHON:BOOL=TRUE \
         -DPBUILDER_PY_INSTALL_IN_SITELIB=TRUE \
+        ${git_commit:+-DDripline_GIT_COMMIT="${git_commit}"} \
+        ${git_describe:+-DDripline_GIT_DESCRIBE="${git_describe}"} \
         ../src && \
     make -j${narg} install
 
