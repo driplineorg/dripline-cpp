@@ -25,6 +25,9 @@ Types of changes: Added, Changed, Deprecated, Removed, Fixed, Security
   - rmqcpp and the BDE libraries it is built on have no system packages, so they are built from
     pinned sources by the new `install_dependencies.sh` script. Boost, OpenSSL, zlib, and zstd are
     new system-package requirements, and CMake 3.25 is needed to build those two from source.
+- The Docker build is split between two Docker files: Dockerfile.deps and Dockerfile, with the former containing all dependencies.
+- All GHA workflow jobs that involve docker builds now use cacheing to speed up builds.
+- Build-and-push GHA workflow jobs now use the GitHub Builder architecture and split the arm64 and amd64 builds across different runners.
 
 ### Removed
 
