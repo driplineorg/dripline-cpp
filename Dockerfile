@@ -1,64 +1,46 @@
-ARG img_repo=python
-ARG img_tag=3.14.2-slim-trixie
+# Dockerfile — builds and installs dripline-cpp.
+#
+# This Dockerfile starts FROM a pre-built dependencies image (Dockerfile.deps)
+# that contains all build dependencies (system packages, pybind11, BDE, rmqcpp).
+# Building the full image is a two-step process:
+#
+# Step 1 — Build (or pull) the deps image:
+#
+#   # Option A: pull the pre-built image from GHCR (fastest)
+#   DEPS_IMAGE=ghcr.io/driplineorg/dripline-cpp:deps-latest
+#
+#   # Option B: build deps locally (needed when deps change or working offline)
+#   docker build \
+#     -f Dockerfile.deps \
+#     --build-arg narg=$(nproc) \
+#     -t dripline-cpp-deps:local \
+#     .
+#   DEPS_IMAGE=dripline-cpp-deps:local
+#
+# Step 2 — Build dripline-cpp:
+#
+#   docker build \
+#     --build-arg deps_image=${DEPS_IMAGE} \
+#     --build-arg build_type=Release \
+#     -t dripline-cpp:local \
+#     .
+#
+# Note: if deps_image is omitted, the ARG below defaults to the upstream Python
+# base image, which lets `docker build .` work but will rebuild deps from scratch.
 
-# This FROM line includes a label so that the dependencies can be built by themselves by using the `--target` argument of `docker build`
-FROM ${img_repo}:${img_tag} AS base
+ARG deps_image=python:3.15-slim-trixie
+
+FROM ${deps_image}
+
+# note that the build dir is *not* in source, this is so that the source can be mounted onto the container without covering the build target
 
 ARG build_type=Release
 ARG build_examples=FALSE
 ARG enable_testing=FALSE
 ARG narg=2
+ARG git_commit=""
+ARG git_describe=""
 
-# Most dependencies
-
-RUN apt-get update && \
-    apt-get clean && \
-    apt-get --fix-missing  -y install \
-        build-essential \
-        cmake \
-#        gdb \
-        git \
-        libboost-chrono-dev \
-        libboost-filesystem-dev \
-        libboost-system-dev \
-        librabbitmq-dev \
-        libyaml-cpp-dev \
-        rapidjson-dev && \
-#        pybind11-dev \
-#        wget && \
-    rm -rf /var/lib/apt/lists/*
-
-# use pybind11_checkout to specify a tag or branch name to checkout
-ARG pybind11_checkout=v3.0.1
-ARG pybind11_repo=https://github.com/pybind/pybind11.git
-ARG pybind11_name=pybind11
-RUN cd /usr/local && \
-    git clone ${pybind11_repo} && \
-    cd ${pybind11_name} && \
-    git checkout ${pybind11_checkout} && \
-    mkdir build && \
-    cd build && \
-    cmake -DPYBIND11_TEST=FALSE .. && \
-    make -j${narg} install && \
-    cd / && \
-    rm -rf /usr/local/${pybind11_name}
-
-FROM base AS devel
-
-RUN apt-get update && \
-    apt-get clean && \
-    apt-get --fix-missing  -y install \
-        nano \
-        gdb \
-        valgrind \
-        cmake-curses-gui
-
-FROM base
-
-# note that the build dir is *not* in source, this is so that the source can me mounted onto the container without covering the build target
-
-COPY .git /usr/local/src/.git
-COPY external /usr/local/src/external
 COPY documentation /usr/local/src/documentation
 COPY scarab /usr/local/src/scarab
 COPY library /usr/local/src/library
@@ -74,11 +56,13 @@ RUN mkdir -p /usr/local/build && \
     cmake ../src && \
     # unclear why I have to run cmake twice
     cmake -DCMAKE_BUILD_TYPE=${build_type} \
-        -DCMAKE_INSTALL_PREFIX:PATH=/usr/local \ 
+        -DCMAKE_INSTALL_PREFIX:PATH=/usr/local \
         -DDripline_BUILD_EXAMPLES:BOOL=${build_examples} \
         -DDripline_ENABLE_TESTING:BOOL=${enable_testing} \
         -DDripline_BUILD_PYTHON:BOOL=TRUE \
         -DPBUILDER_PY_INSTALL_IN_SITELIB=TRUE \
+        ${git_commit:+-DDripline_GIT_COMMIT="${git_commit}"} \
+        ${git_describe:+-DDripline_GIT_DESCRIBE="${git_describe}"} \
         ../src && \
     make -j${narg} install
 
