@@ -213,6 +213,8 @@ jobs:
             build_examples=TRUE
             enable_testing=TRUE
             narg=${{ env.NARG }}
+            git_commit=${{ github.sha }}
+            git_describe=${{ github.ref_name }}
           platforms: linux/amd64
           tags: ${{ env.DL_CPP_TAG }}
           # Scope dl-cpp-app-test caches only the dripline-cpp build layer; the
@@ -338,6 +340,8 @@ jobs:
           cmake -DScarab_BUILD_PYTHON=FALSE -DDripline_ENABLE_TESTING=TRUE \
               -DCMAKE_PREFIX_PATH="${DRIPLINE_DEPS_CMAKE_PREFIX_PATH}" \
               ${DRIPLINE_DEPS_OPENSSL_ROOT_DIR:+-DOPENSSL_ROOT_DIR="${DRIPLINE_DEPS_OPENSSL_ROOT_DIR}"} \
+              -DDripline_GIT_COMMIT=$(git rev-parse HEAD) \
+              -DDripline_GIT_DESCRIBE=$(git describe --tags --long) \
               ..
 
       - name: Build
