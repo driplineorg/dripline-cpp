@@ -178,6 +178,13 @@ namespace dripline
             virtual void send_reply( reply_ptr_t a_reply ) const;
 
         public:
+            //**************************
+            // Self reflection functions
+            //**************************
+
+            virtual scarab::param_ptr_t describe();
+
+        public:
             //******************
             // Lockout functions
             //******************
@@ -201,6 +208,8 @@ namespace dripline
             //*****************
             // Request handlers
             //*****************
+
+            reply_ptr_t handle_describe_request( const requerst_ptr_t a_request );
 
             reply_ptr_t handle_lock_request( const request_ptr_t a_request );
             reply_ptr_t handle_unlock_request( const request_ptr_t a_request );
@@ -236,6 +245,12 @@ namespace dripline
     inline uuid_t endpoint::enable_lockout( const scarab::param_node& a_tag )
     {
         return enable_lockout( a_tag, generate_random_uuid() );
+    }
+
+    inline scarab::param_ptr_t endpoint::describe()
+    {
+        // stub describe response
+        return scarab::param_ptr_t( new scarab::param_node() );
     }
 
     inline bool endpoint::is_locked() const

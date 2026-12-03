@@ -352,6 +352,11 @@ namespace dripline
             a_request->parsed_specifier().pop_front();
             return handle_set_condition_request( a_request );
         }
+        else if( t_instruction == "describe" )
+        {
+            a_request->parsed_specifier().pop_front();
+            return handle_describe_request( a_request );
+        }
 
         return do_cmd_request( a_request );
     }
@@ -379,6 +384,12 @@ namespace dripline
         LDEBUG( dlog, "Authenticating with key <" << a_key << ">" );
         if( is_locked() ) return check_key( a_key );
         return true;
+    }
+
+    reply_ptr_t endpoint::handle_describe_request( const request_ptr_t a_request )
+    {
+        scarab::param_ptr_t t_payload_ptr = describe();
+        return a_request->reply( dl_success(), "Endpoint description in payload", std::move(t_payload_ptr) );
     }
 
     reply_ptr_t endpoint::handle_lock_request( const request_ptr_t a_request )
