@@ -209,7 +209,7 @@ namespace dripline
             // Request handlers
             //*****************
 
-            reply_ptr_t handle_describe_request( const requerst_ptr_t a_request );
+            reply_ptr_t handle_describe_request( const request_ptr_t a_request );
 
             reply_ptr_t handle_lock_request( const request_ptr_t a_request );
             reply_ptr_t handle_unlock_request( const request_ptr_t a_request );
