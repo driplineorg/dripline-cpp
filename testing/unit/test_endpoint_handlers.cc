@@ -197,6 +197,15 @@ TEST_CASE( "endpoint_lockout_access_denied", "[endpoint]" )
         REQUIRE( t_reply->get_return_code() == dripline::dl_success::s_value );
     }
 
+    SECTION( "describe is exempt from lockout" )
+    {
+        auto t_request = make_request( dripline::op_t::cmd, "describe" );
+        auto t_reply = t_endpoint.submit_request_message( t_request );
+
+        REQUIRE( t_reply->get_return_code() == dripline::dl_success::s_value );
+        REQUIRE( t_reply->payload().is_node() );
+    }
+
     SECTION( "unlock is exempt from lockout" )
     {
         // force-unlock without the correct key should still be allowed through
@@ -211,6 +220,53 @@ TEST_CASE( "endpoint_lockout_access_denied", "[endpoint]" )
         auto t_reply = t_endpoint.submit_request_message( t_request );
 
         REQUIRE( t_reply->get_return_code() == dripline::dl_success::s_value );
+    }
+}
+
+// -------------------------------------------------------------------------
+// Self-reflection: describe()
+// -------------------------------------------------------------------------
+
+namespace
+{
+    struct describe_endpoint : public dripline::endpoint
+    {
+        describe_endpoint() : dripline::endpoint( "describe_ep" ) {}
+
+        scarab::param_ptr_t describe() override
+        {
+            scarab::param_ptr_t t_desc( new scarab::param_node() );
+            t_desc->as_node().add( "name", std::string("my_ep") );
+            return t_desc;
+        }
+    };
+} // anonymous namespace
+
+TEST_CASE( "endpoint_describe", "[endpoint]" )
+{
+    SECTION( "base describe returns success with node payload" )
+    {
+        dripline::endpoint t_endpoint( "test_endpoint" );
+
+        auto t_request = make_request( dripline::op_t::cmd, "describe" );
+        auto t_reply = t_endpoint.submit_request_message( t_request );
+
+        REQUIRE( t_reply != nullptr );
+        REQUIRE( t_reply->get_return_code() == dripline::dl_success::s_value );
+        REQUIRE( t_reply->payload().is_node() );
+    }
+
+    SECTION( "overridden describe returns custom payload" )
+    {
+        describe_endpoint t_endpoint;
+
+        auto t_request = make_request( dripline::op_t::cmd, "describe" );
+        auto t_reply = t_endpoint.submit_request_message( t_request );
+
+        REQUIRE( t_reply->get_return_code() == dripline::dl_success::s_value );
+        REQUIRE( t_reply->payload().is_node() );
+        REQUIRE( t_reply->payload().as_node().has( "name" ) );
+        REQUIRE( t_reply->payload().as_node()["name"]().as_string() == "my_ep" );
     }
 }
 
