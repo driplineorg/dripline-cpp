@@ -115,6 +115,11 @@ namespace dripline
 
     reply_ptr_t hub::do_get_request( const request_ptr_t a_request )
     {
+        if( a_request->parsed_specifier().empty() )
+        {
+            return a_request->reply( dl_service_error_invalid_specifier(), "No query type provided for a GET request" );
+        }
+
         std::string t_query_type = a_request->parsed_specifier().front();
         a_request->parsed_specifier().pop_front();
 
@@ -131,6 +136,11 @@ namespace dripline
 
     reply_ptr_t hub::do_set_request( const request_ptr_t a_request )
     {
+        if( a_request->parsed_specifier().empty() )
+        {
+            return a_request->reply( dl_service_error_invalid_specifier(), "No set request type provided for a SET request" );
+        }
+
         std::string t_set_type = a_request->parsed_specifier().front();
         a_request->parsed_specifier().pop_front();
 
@@ -147,6 +157,11 @@ namespace dripline
 
     reply_ptr_t hub::do_cmd_request( const request_ptr_t a_request )
     {
+        if( a_request->parsed_specifier().empty() )
+        {
+            return a_request->reply( dl_service_error_invalid_specifier(), "No instruction provided for a CMD request" );
+        }
+
         // get the instruction before checking the lockout key authentication because we need to have the exception for
         // the unlock instruction that allows us to force the unlock.
         std::string t_instruction = a_request->parsed_specifier().front();

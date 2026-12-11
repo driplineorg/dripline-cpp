@@ -192,3 +192,49 @@ TEST_CASE( "hub_cmd_handler", "[hub]" )
         REQUIRE( t_reply->get_return_code() == dripline::dl_service_error_bad_payload::s_value );
     }
 }
+
+TEST_CASE( "hub_empty_specifier", "[hub]" )
+{
+    // These handlers used to take the first specifier token without checking that there was
+    // one, which is undefined behavior on an empty specifier rather than an error reply.
+    dripline::hub t_hub( scarab::param_node(), scarab::authentication(), false );
+
+    SECTION( "get request with no specifier returns invalid-specifier error" )
+    {
+        auto t_request = dripline::msg_request::create(
+            scarab::param_ptr_t( new scarab::param() ),
+            dripline::op_t::get,
+            "dlcpp_service",
+            "",
+            "" );
+
+        auto t_reply = t_hub.submit_request_message( t_request );
+        REQUIRE( t_reply->get_return_code() == dripline::dl_service_error_invalid_specifier::s_value );
+    }
+
+    SECTION( "set request with no specifier returns invalid-specifier error" )
+    {
+        auto t_request = dripline::msg_request::create(
+            scarab::param_ptr_t( new scarab::param() ),
+            dripline::op_t::set,
+            "dlcpp_service",
+            "",
+            "" );
+
+        auto t_reply = t_hub.submit_request_message( t_request );
+        REQUIRE( t_reply->get_return_code() == dripline::dl_service_error_invalid_specifier::s_value );
+    }
+
+    SECTION( "cmd request with no specifier returns invalid-specifier error" )
+    {
+        auto t_request = dripline::msg_request::create(
+            scarab::param_ptr_t( new scarab::param() ),
+            dripline::op_t::cmd,
+            "dlcpp_service",
+            "",
+            "" );
+
+        auto t_reply = t_hub.submit_request_message( t_request );
+        REQUIRE( t_reply->get_return_code() == dripline::dl_service_error_invalid_specifier::s_value );
+    }
+}

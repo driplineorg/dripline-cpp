@@ -33,8 +33,8 @@ namespace dripline
 
     void add_service_options( scarab::main_app& an_app )
     {
-        an_app.add_config_option< unsigned >( "--loop-timeout-ms" "loop_timeout_ms", "Set the timeout for thread loops in ms" );
-        an_app.add_config_option< unsigned >( "--message-wait-ms" "message_wait_ms", "Set the time to wait for a full multi-part message in ms" );
+        an_app.add_config_option< unsigned >( "--loop-timeout-ms", "loop_timeout_ms", "Set the timeout for thread loops in ms" );
+        an_app.add_config_option< unsigned >( "--message-wait-ms", "message_wait_ms", "Set the time to wait for a full multi-part message in ms" );
         an_app.add_config_option< unsigned >( "--heartbeat-interval-s", "heartbeat_interval_s", "Set the interval between heartbeats in s" );
         return;
     }

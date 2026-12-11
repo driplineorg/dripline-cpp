@@ -47,3 +47,6 @@ documentation/source/user_doxygen_out
 # Github deploy key
 .deploy_key.pub
 .deploy_key
+
+# Integration test reports (JUnit XML written by the test container)
+testing/integration/results/

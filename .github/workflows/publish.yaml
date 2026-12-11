@@ -150,6 +150,10 @@ jobs:
 
     runs-on: ubuntu-26.04
 
+    # A hung broker or a service that never reconnects should fail in minutes, not consume
+    # the 6-hour default.  The per-step timeouts below bound each suite individually.
+    timeout-minutes: 45
+    
     needs: [build_deps]
 
     env:
@@ -230,9 +234,12 @@ jobs:
           context: ./testing/integration
           push: false
           load: true
+          # Derived from github.repository rather than hardcoding driplineorg, so that on a
+          # fork this wraps the image just built above instead of referring to an upstream
+          # image that was never built here.  Together these reconstruct DL_CPP_TAG.
           build-args: |
-            img_user=${{ env.REGISTRY }}/driplineorg
-            img_repo=dripline-cpp
+            img_user=${{ env.REGISTRY }}/${{ github.repository_owner }}
+            img_repo=${{ github.event.repository.name }}
             img_tag=${{ env.TAG }}
           platforms: linux/amd64
           tags: ${{ env.DL_CPP_INT_TAG }}
@@ -245,11 +252,29 @@ jobs:
             cd /usr/local/bin
             ./run_dl_tests"
 
-      - name: Integration Tests
-        run: |
-          cd testing/integration
-          ./run-dl-tests.sh ${{ env.INT_TAG }}
-          ./run-broker-restart-test.sh ${{ env.INT_TAG }}
+      # Two steps rather than one: a `run:` block is `bash -e`, so a failure in the first
+      # suite used to skip the second entirely.
+      - name: Integration Tests - dripline services
+        timeout-minutes: 20
+        env:
+          DL_IMG_REPO: ${{ env.REGISTRY }}/${{ github.repository }}
+        run: testing/integration/run-dl-tests.sh "${{ env.INT_TAG }}"
+
+      - name: Integration Tests - broker restart
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        env:
+          DL_IMG_REPO: ${{ env.REGISTRY }}/${{ github.repository }}
+        run: testing/integration/run-broker-restart-test.sh "${{ env.INT_TAG }}"
+
+      - name: Upload integration test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-results
+          path: testing/integration/results/**
+          if-no-files-found: warn
+          retention-days: 14
 
 # For debugging
 #      - name: Setup tmate session
@@ -266,7 +291,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-26-intel]
+        os: [ubuntu-latest, macos-26]
 
 
     steps:

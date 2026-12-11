@@ -1,24 +1,32 @@
 services:
   test:
-    image: ghcr.io/driplineorg/dripline-cpp:${IMG_TAG:-latest-testing}
+    image: ${DL_IMG_REPO:-ghcr.io/driplineorg/dripline-cpp}:${IMG_TAG:-latest-int-test}
+    # Long form with service_healthy: the short list form means service_started only, so the
+    # test container used to start before the mesh was usable and relied on a "sleep 1".
     depends_on:
-      - rabbit-broker
-      - simple-service
-      - oscillator-hub
-      - oscillator-endpoints
-    command: >
-      bash -c "sleep 1 &&
-              echo 'Running newman tests' &&
-              newman run /root/rabbitmq_for_dl_collection.json &&
-              echo 'Running DL tests' &&
-              /root/dl-tests.sh"
+      rabbit-broker:
+        condition: service_healthy
+      simple-service:
+        condition: service_healthy
+      oscillator-hub:
+        condition: service_healthy
+      oscillator-endpoints:
+        condition: service_healthy
+    command: ["/root/run-tests-in-container.sh"]
     volumes:
       - ./dl-tests.sh:/root/dl-tests.sh
+      - ./test_helper.bash:/root/test_helper.bash
+      - ./run-tests-in-container.sh:/root/run-tests-in-container.sh
+      - ./wait-for-broker-api.sh:/root/wait-for-broker-api.sh
       - ./rabbitmq_for_dl_collection.json:/root/rabbitmq_for_dl_collection.json
       - ./dripline_mesh.yaml:/root/.dripline_mesh.yaml
+      - ${RESULTS_HOST_DIR:-./results/dl-tests}:/root/results
     environment:
       - DRIPLINE_USER=dripline
-      - DRIPLINE_PASSWORD=dripline 
+      - DRIPLINE_PASSWORD=dripline
+      - DL_BROKER_HOST=rabbit-broker
+      - DL_TEST_SUITE=/root/dl-tests.sh
+      - DL_RUN_NEWMAN=true
     configs:
       - dl_pw.txt
       - auths.json

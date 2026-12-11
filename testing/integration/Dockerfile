@@ -5,10 +5,11 @@ ARG img_tag=latest-dev
 FROM ${img_user}/${img_repo}:${img_tag}
 
 RUN apt-get update && \
-    apt-get clean && \
     apt-get --fix-missing  -y install \
         npm \
         curl \
+        jq \
         bats && \
+    apt-get clean && \
     rm -rf /var/lib/apt/lists/* && \
     npm install -g newman

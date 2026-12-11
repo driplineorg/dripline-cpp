@@ -8,12 +8,23 @@ services:
       - RABBITMQ_DEFAULT_USER=dripline
       - RABBITMQ_DEFAULT_PASS=dripline
     healthcheck:
-      test: ["CMD-SHELL", "curl -u dripline:dripline http://rabbit-broker:15672/api/overview &> /dev/null || exit 1"]
+      # Must be POSIX-sh compatible: Docker runs CMD-SHELL with /bin/sh (dash), where bash's
+      # "&>" is parsed as "&" followed by "> /dev/null" -- a null command whose status is 0.
+      # The previous curl-based check therefore reported healthy immediately and always, and
+      # would never have worked anyway, because this image does not contain curl.
+      # rabbitmq-diagnostics is part of the image, and check_port_connectivity covers the
+      # management listener on 15672 as well as AMQP on 5672.
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running && rabbitmq-diagnostics -q check_port_connectivity"]
+      start_period: 60s
+      start_interval: 2s
+      interval: 30s
+      timeout: 15s
+      retries: 5
 
   # broker specified in dripline_mesh file
   # auth specified in environment variables
   simple-service:
-    image: ghcr.io/driplineorg/dripline-cpp:${IMG_TAG:-latest-testing}
+    image: ${DL_IMG_REPO:-ghcr.io/driplineorg/dripline-cpp}:${IMG_TAG:-latest-int-test}
     depends_on:
       rabbit-broker:
         condition: service_healthy
@@ -24,11 +35,21 @@ services:
     environment:
       - DRIPLINE_USER=dripline
       - DRIPLINE_PASSWORD=dripline
+    healthcheck:
+      # A service that answers a ping has already declared and bound its queues, which is
+      # what the topology assertions and the request tests both need.  This replaces the
+      # "sleep 1" the test container used to rely on.
+      test: ["CMD", "dl-agent", "-qqq", "--suppress-output", "-t", "5", "cmd", "simple", "-s", "ping"]
+      start_period: 30s
+      start_interval: 2s
+      interval: 30s
+      timeout: 15s
+      retries: 3
 
   # broker specified on the CL
   # auth specified on the CL (username directly and password via file)
   oscillator-hub:
-    image: ghcr.io/driplineorg/dripline-cpp:${IMG_TAG:-latest-testing}
+    image: ${DL_IMG_REPO:-ghcr.io/driplineorg/dripline-cpp}:${IMG_TAG:-latest-int-test}
     depends_on:
       rabbit-broker:
         condition: service_healthy
@@ -36,11 +57,22 @@ services:
       bash -c "run_oscillator_service_hub -vvv -b rabbit-broker -u dripline --password-file /dl_pw.txt"
     configs:
       - dl_pw.txt
+    healthcheck:
+      # This container has no mesh file and no auth environment, so the healthcheck has to
+      # repeat the broker and credential arguments from the command above.
+      test: ["CMD", "dl-agent", "-qqq", "--suppress-output", "-t", "5",
+             "-b", "rabbit-broker", "-u", "dripline", "--password-file", "/dl_pw.txt",
+             "cmd", "osc_svc_hub", "-s", "ping"]
+      start_period: 30s
+      start_interval: 2s
+      interval: 30s
+      timeout: 15s
+      retries: 3
 
   # broker speified on the CL
   # auth specified in an old-school auth file
   oscillator-endpoints:
-    image: ghcr.io/driplineorg/dripline-cpp:${IMG_TAG:-latest-testing}
+    image: ${DL_IMG_REPO:-ghcr.io/driplineorg/dripline-cpp}:${IMG_TAG:-latest-int-test}
     depends_on:
       rabbit-broker:
         condition: service_healthy
@@ -48,6 +80,15 @@ services:
       bash -c "run_oscillator_service_endpoints -vvv -b rabbit-broker --auth-file=/auths.json"
     configs:
       - auths.json
+    healthcheck:
+      test: ["CMD", "dl-agent", "-qqq", "--suppress-output", "-t", "5",
+             "-b", "rabbit-broker", "--auth-file=/auths.json",
+             "cmd", "osc_svc_ep", "-s", "ping"]
+      start_period: 30s
+      start_interval: 2s
+      interval: 30s
+      timeout: 15s
+      retries: 3
 
 configs:
   dl_pw.txt:

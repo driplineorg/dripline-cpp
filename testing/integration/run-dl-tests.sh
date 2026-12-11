@@ -1,42 +1,23 @@
-#! /bin/bash
-
-# Runs the test suite using docker compose
+#! /usr/bin/env bash
+#
+# Runs the dripline integration test suite: broker topology assertions (newman) followed by
+# the service request tests (bats).
 #
 # Usage:
-#  do-testing.sh [image tag]
+#   ./run-dl-tests.sh [image tag]
+#
+# The image tag defaults to latest-int-test.  Set DL_IMG_REPO to test an image from a
+# repository other than ghcr.io/driplineorg/dripline-cpp.
+#
+# Container output is streamed live.  On failure, all container logs and statuses are dumped
+# and the compose project is torn down (see lib/common.sh).
 
-# source: https://blog.harrison.dev/2016/06/19/integration-testing-with-docker-compose.html
+set -euo pipefail
 
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-NC='\033[0m'
+# shellcheck source=lib/common.sh
+. "$( dirname -- "${BASH_SOURCE[0]}" )/lib/common.sh"
 
-cleanup () {
-  docker compose -p integration kill
-  docker compose -p integration rm -f
-}
-trap 'cleanup ; printf "${RED}Tests Failed For Unexpected Reasons${NC}\n"' HUP INT QUIT PIPE TERM
+suite_setup dl-tests docker-compose-test.yaml "${1:-}"
 
-IMG_TAG=$1 docker compose -p integration -f docker-compose.yaml -f docker-compose-test.yaml build && IMG_TAG=$1 docker compose -p integration -f docker-compose.yaml -f docker-compose-test.yaml up --exit-code-from test
-
-if [ $? -ne 0 ] ; then
-  printf "${RED}Docker Compose Failed${NC}\n"
-  exit -1
-fi
-
-TEST_EXIT_CODE=`docker wait integration-test-1`
-docker logs integration-test-1
-if [ -z ${TEST_EXIT_CODE+x} ] || [ "$TEST_EXIT_CODE" -ne 0 ] ; then
-  docker logs integration-test-1
-  docker logs integration-simple-service-1
-  docker logs integration-oscillator-hub-1
-  docker logs integration-oscillator-endpoints-1
-  docker logs integration-rabbit-broker-1
-  printf "${RED}Tests Failed${NC} - Exit Code: $TEST_EXIT_CODE\n"
-else
-  printf "${GREEN}Tests Passed${NC}\n"
-fi
-
-cleanup
-
-exit $TEST_EXIT_CODE
+compose build
+compose up --abort-on-container-exit --exit-code-from test
