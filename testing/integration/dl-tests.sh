@@ -97,18 +97,21 @@ setup() {
     dl_reply --max-payload 500 set simple "$( cat "${t_expected}" )"
     assert_rc 0
 
-    dl_reply get simple
-    assert_rc 0
+    # --json-print truncates the printed message at 5000 characters (agent.cc), so the reply
+    # cannot be read from stdout.  "save" writes the payload to a file untruncated.
+    local t_saved="${BATS_TEST_TMPDIR}/saved.json"
+    dl_run --suppress-output get simple "save=${t_saved}"
+    assert_exit 0
 
     # -j so that jq does not append a newline that cmp would then object to
-    printf '%s' "${dl_json}" | jq -j -r '.payload.value' > "${t_got}"
+    jq -j -r '.value' "${t_saved}" > "${t_got}"
     [ "$( wc -c < "${t_got}" )" -eq 12000 ]
     cmp "${t_got}" "${t_expected}"
 }
 
 # The reply payload can also be written straight to a file with the "save" keyword
 # argument.  Nothing else covers that path, and it is the only way to recover a payload
-# that is too large to print.
+# that is too large to print (the agent truncates printed messages at 5000 characters).
 @test "save keyword argument writes the reply payload to a file" {
     local t_file="${BATS_TEST_TMPDIR}/reply.json"
 
