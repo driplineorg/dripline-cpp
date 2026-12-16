@@ -45,15 +45,15 @@ setup() {
 # Without this, the three tests above prove only that dl-agent runs -- not that the broker
 # is actually enforcing the credentials it was given.
 #
-# Bounded with `timeout` because dl-agent does not currently give up on a rejected
-# connection: rmqcpp retries with backoff indefinitely (repeating "Unable to establish a
-# connection with the broker ... rc: 408"), and --max-connection-attempts does not bound it
-# because core reads the value into f_max_connection_attempts and never uses it.  So this
-# asserts only that the agent never reports success, which holds both now (exit 124 from
-# timeout) and once the connection attempts are bounded (a non-zero dripline exit code).
+# rmqcpp retries a rejected connection with backoff indefinitely, so the agent is told to
+# give up after one connection attempt.  `timeout` stays as a backstop: with -k it follows
+# SIGTERM with SIGKILL, so that an agent that does not exit cannot hang the whole suite
+# (without -k, `timeout` waits forever for a child that ignores SIGTERM).  The assertions
+# below hold for any non-zero exit, whether from the agent giving up or from the backstop.
 @test "wrong password never succeeds" {
     local t_rc=0
-    timeout 20 "${DL_AGENT}" "${DL_AGENT_ARGS[@]}" \
+    timeout -k 5 60 "${DL_AGENT}" "${DL_AGENT_ARGS[@]}" \
+        --max-connection-attempts 1 \
         -u dripline --password definitely-not-the-password \
         cmd simple -s ping > "${BATS_TEST_TMPDIR}/wrong-password.out" 2>&1 || t_rc=$?
 

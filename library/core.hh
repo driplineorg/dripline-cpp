@@ -139,7 +139,9 @@ namespace dripline
                  - `heartbeat_routing_key` (string; default: heartbeat) — heartbeat routing key
                  - `make_connection` (bool; default: true) — if false, operates in dry-run mode
                  - `max_payload_size` (int; default: DL_MAX_PAYLOAD_SIZE) — max payload in bytes
-                 - `max_connection_attempts` (int; default: 10) — connection attempt limit
+                 - `max_connection_attempts` (int; default: 10) — connection attempt limit; each attempt is
+                        allowed 10 seconds, after which opening the connection fails with `connection_error`.
+                        Waiting is also abandoned if the signal handler is asked to exit (e.g. SIGINT, SIGTERM)
                  - `return_codes` (string or array of nodes) — optional extra return codes as
                         `[{name: "<name>", value: <ret code>, description: "<desc>"}, ...]`.
                         A string value is treated as a file path to a YAML/JSON file.

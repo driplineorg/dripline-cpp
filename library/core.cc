@@ -22,6 +22,8 @@
 #include "rmqt_simpleendpoint.h"
 #include "rmqt_plaincredentials.h"
 #include "rmqt_properties.h"
+#include "rmqt_future.h"
+#include "rmqt_result.h"
 
 #include "authentication.hh"
 #include "exponential_backoff.hh"
@@ -29,13 +31,50 @@
 #include "param_codec.hh"
 #include "signal_handler.hh"
 
+#include <algorithm>
 #include <array>
+#include <chrono>
 
 
 namespace dripline
 {
 
     LOGGER( dlog, "amqp" );
+
+    namespace
+    {
+        // rmqcpp reports a failure to connect only once it has been failing for this long, and
+        // keeps retrying (with backoff) after that.  One "connection attempt" is budgeted this much time.
+        const int s_connection_attempt_seconds = 10;
+
+        // Waits for the result of an rmqcpp operation that depends on the broker connection.
+        // rmqcpp's blocking calls (e.g. VHost::createProducer) never return if the broker keeps
+        // refusing the connection, and cannot be interrupted.  This waits on the asynchronous
+        // version instead, and gives up when the time budget runs out or when the signal handler
+        // has been asked to exit (e.g. SIGINT or SIGTERM).  In either case an error result is returned.
+        template< typename T >
+        BloombergLP::rmqt::Result< T > wait_for_connection( BloombergLP::rmqt::Future< T > a_future, unsigned a_max_attempts )
+        {
+            using namespace BloombergLP;
+            const auto t_deadline = std::chrono::steady_clock::now() + std::chrono::seconds( s_connection_attempt_seconds * std::max( a_max_attempts, 1U ) );
+            while( true )
+            {
+                rmqt::Result< T > t_result = a_future.waitResult( bsls::TimeInterval( 0.1 ) );
+                if( t_result || t_result.returnCode() != rmqt::TIMEOUT )
+                {
+                    return t_result;
+                }
+                if( scarab::signal_handler::get_exited() )
+                {
+                    return rmqt::Result< T >( bsl::string( "Canceled while waiting for the broker connection" ), -1 );
+                }
+                if( std::chrono::steady_clock::now() >= t_deadline )
+                {
+                    return rmqt::Result< T >( bsl::string( "Gave up waiting for the broker connection after " + std::to_string( a_max_attempts ) + " connection attempt(s)" ), rmqt::TIMEOUT );
+                }
+            }
+        }
+    }
 
     sent_msg_pkg::~sent_msg_pkg()
     {
@@ -256,8 +295,7 @@ namespace dripline
 
         // Set any options we need in the RabbitContext
         rmqa::RabbitContextOptions t_options;
-        using namespace bsls::TimeIntervalLiterals;
-        t_options.setConnectionErrorThreshold( 10_s ); // TODO: make this appropriately configurable via dripline_config
+        t_options.setConnectionErrorThreshold( bsls::TimeInterval( s_connection_attempt_seconds, 0 ) ); // TODO: make this appropriately configurable via dripline_config
 
         f_rabbit_context = bsl::make_shared< rmqa::RabbitContext >( t_options );
 
@@ -279,7 +317,7 @@ namespace dripline
 
         // Create requests producer
         {
-            auto t_result = f_vhost->createProducer( f_requests_ex.f_topology, f_requests_ex.f_exchange, 10 );
+            auto t_result = wait_for_connection( f_vhost->createProducerAsync( f_requests_ex.f_topology, f_requests_ex.f_exchange, 10 ), f_max_connection_attempts );
             if( ! t_result )
             {
                 f_vhost.reset();
@@ -291,7 +329,7 @@ namespace dripline
 
         // Create alerts producer
         {
-            auto t_result = f_vhost->createProducer( f_alerts_ex.f_topology, f_alerts_ex.f_exchange, 10 );
+            auto t_result = wait_for_connection( f_vhost->createProducerAsync( f_alerts_ex.f_topology, f_alerts_ex.f_exchange, 10 ), f_max_connection_attempts );
             if( ! t_result )
             {
                 f_requests_ex.f_producer.reset();
@@ -477,7 +515,7 @@ namespace dripline
 
         // Create the reply consumer on the temporary queue
         rmqt::ConsumerConfig t_consumer_conf( "reply-" + t_reply_to, 1, 0, rmqt::Exclusive::ON );
-        auto t_consumer_result = f_vhost->createConsumer( t_reply_topo, t_queue, t_callback, t_consumer_conf );
+        auto t_consumer_result = wait_for_connection( f_vhost->createConsumerAsync( t_reply_topo, t_queue, t_callback, t_consumer_conf ), f_max_connection_attempts );
         if( ! t_consumer_result )
         {
             throw connection_error() << "Unable to create reply consumer: " << t_consumer_result.error();

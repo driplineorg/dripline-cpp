@@ -94,6 +94,9 @@ pbuilder_library(
     PRIVATE_EXTERNAL_LIBRARIES ${PRIVATE_EXT_LIBS}
 )
 
+# core uses rmqcpp's asynchronous VHost API (createProducerAsync, etc.) so that connection attempts can be bounded and canceled
+target_compile_definitions( Dripline PRIVATE USES_LIBRMQ_EXPERIMENTAL_FEATURES )
+
 pbuilder_component_install_and_export( 
     COMPONENT Library
     LIBTARGETS Dripline
